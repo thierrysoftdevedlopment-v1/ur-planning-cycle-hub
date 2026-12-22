@@ -247,6 +247,7 @@ function act(a,d,v){switch(a){
  case 'forgot':doForgot();break;
  case 'setpw':doSetPw();break;
  case 'signout':sb.auth.signOut();break;
+ case 'retry':loadAll(true);break;
  case 'go':S.view=d.v;S.prev='';render();break;
  case 'xAll':{const wb=buildWb();saveFile('UR_Planning_'+S.cycle.replace(/[^\w]+/g,'_')+'_consolidated.xlsx',new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})]));logIt('Downloaded consolidated workbook');break}
  case 'xCsv':{const wb=buildWb();saveFile('UR_Planning_'+S.cycle.replace(/[^\w]+/g,'_')+'_consolidated.csv',new Blob([XLSX.utils.sheet_to_csv(wb.Sheets['CONSOLIDATED'])],{type:'text/csv'}));break}
@@ -293,7 +294,7 @@ const adapter={
   add:e=>wrap(async()=>{const r=await sb.from('activity_log').insert({msg:e.msg,by_name:e.by});if(r.error)throw r.error})}}};
 async function loadAll(force){
   const q=await Promise.all([sb.from('org').select('data').eq('id',1).maybeSingle(),sb.from('cycle_status').select('*'),sb.from('uploads').select('data').order('created_at'),sb.from('activity_log').select('*').order('ts',{ascending:false}).limit(40),sb.from('profiles').select('*')]);
-  const err=q.find(x=>x.error);if(err){toast('Database not ready: '+err.error.message);return}
+  const err=q.find(x=>x.error);if(err){screen(`<h2>Database not ready</h2><p class="mut">Signed in as ${esc((S.user&&S.user.email)||'')}. The page could not read the database:</p><p><b>${esc(err.error.message)}</b></p><p class="mut">Run the latest supabase_setup.sql in the Supabase SQL Editor, then retry.</p><div class="row"><button class="btn" data-act="retry">Retry</button><button class="btn g" data-act="signout">Sign out</button></div>`);S.starting=0;return}
   const snap=JSON.stringify(q.map(x=>x.data));if(!force&&snap===S._snap)return;S._snap=snap;
   const clone=JSON.parse(JSON.stringify(ORG0));S.org=q[0].data?Object.assign(clone,q[0].data.data):clone;
   S.status={};(q[1].data||[]).forEach(r=>{S.status[r.cycle+'|'+r.entity]=r.status});
